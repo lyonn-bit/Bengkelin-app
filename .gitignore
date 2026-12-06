@@ -1,0 +1,11 @@
+# Java
+/build/
+/dist/
+/.settings/
+.project
+.classpath
+nbproject/
+
+# PHP / IDE
+.vscode/
+.env
