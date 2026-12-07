@@ -5,9 +5,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import model.UserSession;
 import view.LoginFrame;
+import view.MainFrame;
 import worker.LoginWorker;
 
 import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 import java.util.concurrent.ExecutionException;
 
 public class LoginController {
@@ -40,7 +42,9 @@ public class LoginController {
                     String status = json.has("status") ? json.get("status").getAsString() : "error";
 
                     if (!"success".equalsIgnoreCase(status)) {
-                        String message = json.has("message") ? json.get("message").getAsString() : "Username atau password salah.";
+                        String message = json.has("message")
+                                ? json.get("message").getAsString()
+                                : "Username atau password salah.";
                         JOptionPane.showMessageDialog(view, message, "Login Gagal", JOptionPane.ERROR_MESSAGE);
                         return;
                     }
@@ -76,7 +80,7 @@ public class LoginController {
                             JOptionPane.INFORMATION_MESSAGE
                     );
 
-
+                    SwingUtilities.invokeLater(() -> new MainFrame().setVisible(true));
                     view.dispose();
 
                 } catch (InterruptedException | ExecutionException e) {
