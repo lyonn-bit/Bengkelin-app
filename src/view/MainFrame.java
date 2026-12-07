@@ -92,6 +92,15 @@ public class MainFrame extends JFrame {
             tabs.addTab("Kendaraan", kendaraanPanel);
         }
 
+        tabs.addTab("Pelayanan", new PelayananPanel());
+
+        if (tabs.getTabCount() == 0) {
+            JPanel emptyPanel = new JPanel(new BorderLayout());
+            JLabel lblInfo = new JLabel("Tidak ada modul yang diizinkan untuk role ini.", JLabel.CENTER);
+            emptyPanel.add(lblInfo, BorderLayout.CENTER);
+            tabs.addTab("Beranda", emptyPanel);
+        }
+
         if (tabs.getTabCount() == 0) {
             JPanel emptyPanel = new JPanel(new BorderLayout());
             JLabel lblInfo = new JLabel("Tidak ada modul yang diizinkan untuk role ini.", JLabel.CENTER);
