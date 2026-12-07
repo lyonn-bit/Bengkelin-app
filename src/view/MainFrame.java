@@ -39,8 +39,7 @@ public class MainFrame extends JFrame {
         topBar.setBackground(TOPBAR_BG);
         topBar.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_GRAY),
-                BorderFactory.createEmptyBorder(10, 16, 10, 16)
-        ));
+                BorderFactory.createEmptyBorder(10, 16, 10, 16)));
 
         JLabel lblTitle = new JLabel("BENGKELIN");
         lblTitle.setFont(new Font("SansSerif", Font.BOLD, 16));
@@ -70,15 +69,28 @@ public class MainFrame extends JFrame {
     private JTabbedPane buildContentTabs() {
         JTabbedPane tabs = new JTabbedPane();
 
-        // Terapkan hak akses untuk tab Login & Hak Akses (Manajemen Pengguna & Hak Akses)
+        // Terapkan hak akses untuk tab Login & Hak Akses (Manajemen Pengguna & Hak
+        // Akses)
         if (UserSession.can("users", "lihat")) {
             tabs.addTab("Pengguna & Hak Akses", new UserAccessPanel());
         }
 
-        // Contoh jika nanti tab Manajemen Produk Ban ditambahkan:
-        // if (UserSession.can("produk", "lihat")) {
-        //     tabs.addTab("Manajemen Produk Ban", new ProdukBanPanel());
-        // }
+        // Tab Data Pelanggan (milik Iyoshi)
+        if (UserSession.can("pelanggan", "lihat")) { // Sesuaikan string permission-nya dengan database hak akses
+                                                     // kelompok lo
+            PelangganPanel pelangganPanel = new PelangganPanel();
+            new controller.PelangganController(pelangganPanel); // Sambungin ke Controller
+            new worker.PelangganWorker(pelangganPanel).execute(); // Load data pakai Worker di background
+            tabs.addTab("Pelanggan", pelangganPanel);
+        }
+
+        // Tab Data Kendaraan (milik Iyoshi)
+        if (UserSession.can("kendaraan", "lihat")) { // Sesuaikan string permission-nya
+            KendaraanPanel kendaraanPanel = new KendaraanPanel();
+            new controller.KendaraanController(kendaraanPanel); // Sambungin ke Controller
+            new worker.KendaraanWorker(kendaraanPanel).execute(); // Load data pakai Worker di background
+            tabs.addTab("Kendaraan", kendaraanPanel);
+        }
 
         if (tabs.getTabCount() == 0) {
             JPanel emptyPanel = new JPanel(new BorderLayout());
@@ -95,8 +107,7 @@ public class MainFrame extends JFrame {
                 this,
                 "Yakin ingin keluar dari sesi ini?",
                 "Konfirmasi Logout",
-                JOptionPane.YES_NO_OPTION
-        );
+                JOptionPane.YES_NO_OPTION);
         if (confirm == JOptionPane.YES_OPTION) {
             UserSession.clear();
             dispose();
