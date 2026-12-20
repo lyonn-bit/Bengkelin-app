@@ -1,85 +1,89 @@
 package controller;
 
-import java.sql.*;
+import api.ApiClient;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
 public class PelayananController {
-
-    private Connection connect() throws SQLException {
-        return DriverManager.getConnection("jdbc:mysql://localhost:3306/bengkelin", "root", "");
-    }
-
-    public List<String[]> getPelangganList() {
+    public List<String[]> getPelangganList() throws Exception {
         List<String[]> list = new ArrayList<>();
-        String query = "SELECT id, nama, nomor_telepon FROM pelanggan";
-        try (Connection conn = connect(); Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(query)) {
-            while (rs.next()) {
-                list.add(new String[]{rs.getString("id"), rs.getString("nama") + " — " + rs.getString("nomor_telepon")});
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
+        JsonArray data = data(ApiClient.get("api/pelanggan"));
+        for (int i = 0; i < data.size(); i++) {
+            JsonObject customer = data.get(i).getAsJsonObject();
+            list.add(new String[]{
+                    customer.get("id").getAsString(),
+                    customer.get("nama").getAsString() + " — " + customer.get("nomor_telepon").getAsString()
+            });
         }
         return list;
     }
 
-    public List<String[]> getKendaraanByPelanggan(int idPelanggan) {
+    public List<String[]> getKendaraanByPelanggan(int idPelanggan) throws Exception {
         List<String[]> list = new ArrayList<>();
-        String query = "SELECT id, nomor_polisi, merek_motor, tipe_motor FROM kendaraan WHERE id_pelanggan = ?";
-        try (Connection conn = connect(); PreparedStatement pstmt = conn.prepareStatement(query)) {
-            pstmt.setInt(1, idPelanggan);
-            try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    list.add(new String[]{rs.getString("id"), rs.getString("nomor_polisi") + " · " + rs.getString("merek_motor") + " " + rs.getString("tipe_motor")});
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
+        String customerId = URLEncoder.encode(Integer.toString(idPelanggan), StandardCharsets.UTF_8);
+        JsonArray data = data(ApiClient.get("api/kendaraan?id_pelanggan=" + customerId));
+        for (int i = 0; i < data.size(); i++) {
+            JsonObject vehicle = data.get(i).getAsJsonObject();
+            list.add(new String[]{
+                    vehicle.get("id").getAsString(),
+                    vehicle.get("nomor_polisi").getAsString() + " · "
+                            + vehicle.get("merek_motor").getAsString() + " " + vehicle.get("tipe_motor").getAsString()
+            });
         }
         return list;
     }
 
-    public List<String[]> getProdukList() {
+    public List<String[]> getProdukList() throws Exception {
         List<String[]> list = new ArrayList<>();
-        String query = "SELECT id, merek_ban, tipe_ban, ukuran_ban, stok FROM produk WHERE stok > 0";
-        try (Connection conn = connect(); Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(query)) {
-            while (rs.next()) {
-                list.add(new String[]{rs.getString("id"), rs.getString("merek_ban") + " " + rs.getString("tipe_ban") + " · " + rs.getString("ukuran_ban") + " (Stok: " + rs.getInt("stok") + ")"});
+        JsonArray data = data(ApiClient.get("api/produk"));
+        for (int i = 0; i < data.size(); i++) {
+            JsonObject product = data.get(i).getAsJsonObject();
+            int stock = product.get("stok").getAsInt();
+            if (stock > 0) {
+                list.add(new String[]{
+                        product.get("id_ban").getAsString(),
+                        product.get("merk_ban").getAsString() + " " + product.get("jenis_ban").getAsString()
+                                + " · " + product.get("ukuran_ban").getAsString() + " (Stok: " + stock + ")"
+                });
             }
-        } catch (SQLException e) {
-            e.printStackTrace();
         }
         return list;
     }
 
-    public String generateNomorAntrean() {
-        String nomorAntrean = "A001";
-        String query = "SELECT nomor_antrean FROM pelayanan WHERE tanggal = CURDATE() ORDER BY id DESC LIMIT 1";
-        try (Connection conn = connect(); Statement stmt = conn.createStatement(); ResultSet rs = stmt.executeQuery(query)) {
-            if (rs.next()) {
-                String lastAntrean = rs.getString("nomor_antrean");
-                int num = Integer.parseInt(lastAntrean.substring(1)) + 1;
-                nomorAntrean = String.format("A%03d", num);
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        return nomorAntrean;
+    public String generateNomorAntrean() throws Exception {
+        JsonObject response = JsonParser.parseString(ApiClient.get("api/pelayanan/antrean")).getAsJsonObject();
+        ensureSuccess(response);
+        return response.getAsJsonObject("data").get("nomor_antrean").getAsString();
     }
 
-    public boolean simpanPelayanan(int idPelanggan, int idKendaraan, int idProduk, int qty, String nomorAntrean) {
-        String query = "INSERT INTO pelayanan (tanggal, id_pelanggan, id_kendaraan, id_produk, qty, nomor_antrean, waktu_masuk, status) " +
-                       "VALUES (CURDATE(), ?, ?, ?, ?, ?, CURTIME(), 'Menunggu')";
-        try (Connection conn = connect(); PreparedStatement pstmt = conn.prepareStatement(query)) {
-            pstmt.setInt(1, idPelanggan);
-            pstmt.setInt(2, idKendaraan);
-            pstmt.setInt(3, idProduk);
-            pstmt.setInt(4, qty);
-            pstmt.setString(5, nomorAntrean);
-            return pstmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
+    public boolean simpanPelayanan(int idPelanggan, int idKendaraan, int idProduk, int qty, String nomorAntrean) throws Exception {
+        JsonObject payload = new JsonObject();
+        payload.addProperty("id_pelanggan", idPelanggan);
+        payload.addProperty("id_kendaraan", idKendaraan);
+        payload.addProperty("id_produk", idProduk);
+        payload.addProperty("qty", qty);
+        payload.addProperty("nomor_antrean", nomorAntrean);
+        JsonObject response = JsonParser.parseString(ApiClient.post("api/pelayanan", payload.toString())).getAsJsonObject();
+        ensureSuccess(response);
+        return true;
+    }
+
+    private JsonArray data(String responseBody) throws Exception {
+        JsonObject response = JsonParser.parseString(responseBody).getAsJsonObject();
+        ensureSuccess(response);
+        return response.getAsJsonArray("data");
+    }
+
+    private void ensureSuccess(JsonObject response) throws Exception {
+        if (!response.has("success") || !response.get("success").getAsBoolean()) {
+            String message = response.has("message") ? response.get("message").getAsString() : "Permintaan API gagal.";
+            throw new Exception(message);
         }
     }
 }

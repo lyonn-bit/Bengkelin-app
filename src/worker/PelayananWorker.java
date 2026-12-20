@@ -38,7 +38,8 @@ public class PelayananWorker extends SwingWorker<Boolean, Void> {
                 JOptionPane.showMessageDialog(null, "Gagal menyimpan data pelayanan!", "Error", JOptionPane.ERROR_MESSAGE);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            JOptionPane.showMessageDialog(null, "Gagal menyimpan data pelayanan:\n" + e.getMessage(),
+                    "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 }

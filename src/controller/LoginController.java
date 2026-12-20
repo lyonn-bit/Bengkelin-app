@@ -39,9 +39,9 @@ public class LoginController {
                 try {
                     String responseBody = get();
                     JsonObject json = JsonParser.parseString(responseBody).getAsJsonObject();
-                    String status = json.has("status") ? json.get("status").getAsString() : "error";
+                    boolean success = json.has("success") && json.get("success").getAsBoolean();
 
-                    if (!"success".equalsIgnoreCase(status)) {
+                    if (!success) {
                         String message = json.has("message")
                                 ? json.get("message").getAsString()
                                 : "Username atau password salah.";

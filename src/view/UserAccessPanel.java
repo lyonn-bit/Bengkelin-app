@@ -160,6 +160,11 @@ public class UserAccessPanel extends JPanel {
         aksesTableModel.setItems(permissions);
     }
 
+    public void refreshData() {
+        controller.loadUsers();
+        controller.loadPermissions();
+    }
+
     public void clearUserForm() {
         selectedUserId = null;
         txtNama.setText("");

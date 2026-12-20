@@ -19,6 +19,6 @@ public class LoginWorker extends SwingWorker<String, Void> {
         JsonObject payload = new JsonObject();
         payload.addProperty("username", username);
         payload.addProperty("password", password);
-        return ApiClient.post("auth/login.php", payload.toString());
+        return ApiClient.post("api/login", payload.toString());
     }
 }

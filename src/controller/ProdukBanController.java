@@ -24,6 +24,7 @@ public class ProdukBanController {
             protected void done() {
                 try {
                     JsonObject res = JsonParser.parseString(get()).getAsJsonObject();
+                    ensureSuccess(res);
                     JsonArray arr = res.getAsJsonArray("data");
                     List<ProdukBan> list = new ArrayList<>();
 
@@ -99,6 +100,7 @@ public class ProdukBanController {
             protected void done() {
                 try {
                     JsonObject res = JsonParser.parseString(get()).getAsJsonObject();
+                    ensureSuccess(res);
                     JOptionPane.showMessageDialog(view, res.get("message").getAsString(),
                             "Sukses", JOptionPane.INFORMATION_MESSAGE);
                     view.clearForm();
@@ -123,6 +125,7 @@ public class ProdukBanController {
             protected void done() {
                 try {
                     JsonObject res = JsonParser.parseString(get()).getAsJsonObject();
+                    ensureSuccess(res);
                     JOptionPane.showMessageDialog(view, res.get("message").getAsString(),
                             "Sukses", JOptionPane.INFORMATION_MESSAGE);
                     view.refreshData();
@@ -140,6 +143,7 @@ public class ProdukBanController {
             protected void done() {
                 try {
                     JsonObject res = JsonParser.parseString(get()).getAsJsonObject();
+                    ensureSuccess(res);
                     JOptionPane.showMessageDialog(view, res.get("message").getAsString(),
                             "Sukses", JOptionPane.INFORMATION_MESSAGE);
                     view.clearForm();
@@ -150,5 +154,12 @@ public class ProdukBanController {
                 }
             }
         }.execute();
+    }
+
+    private void ensureSuccess(JsonObject response) {
+        if (!response.has("success") || !response.get("success").getAsBoolean()) {
+            String message = response.has("message") ? response.get("message").getAsString() : "Permintaan API gagal.";
+            throw new IllegalStateException(message);
+        }
     }
 }

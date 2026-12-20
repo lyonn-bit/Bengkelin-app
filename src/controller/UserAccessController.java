@@ -25,6 +25,7 @@ public class UserAccessController {
             protected void done() {
                 try {
                     JsonObject res = JsonParser.parseString(get()).getAsJsonObject();
+                    ensureSuccess(res);
                     JsonArray arr = res.getAsJsonArray("data");
                     List<UserAccount> list = new ArrayList<>();
                     for (int i = 0; i < arr.size(); i++) {
@@ -69,6 +70,7 @@ public class UserAccessController {
             protected void done() {
                 try {
                     JsonObject res = JsonParser.parseString(get()).getAsJsonObject();
+                    ensureSuccess(res);
                     JOptionPane.showMessageDialog(view, res.get("message").getAsString(), "Info", JOptionPane.INFORMATION_MESSAGE);
                     view.clearUserForm();
                     loadUsers();
@@ -85,6 +87,7 @@ public class UserAccessController {
             protected void done() {
                 try {
                     JsonObject res = JsonParser.parseString(get()).getAsJsonObject();
+                    ensureSuccess(res);
                     JsonArray arr = res.getAsJsonArray("data");
                     List<HakAksesItem> list = new ArrayList<>();
                     for (int i = 0; i < arr.size(); i++) {
@@ -129,6 +132,7 @@ public class UserAccessController {
             protected void done() {
                 try {
                     JsonObject res = JsonParser.parseString(get()).getAsJsonObject();
+                    ensureSuccess(res);
                     JOptionPane.showMessageDialog(view, res.get("message").getAsString(), "Info", JOptionPane.INFORMATION_MESSAGE);
                     loadPermissions();
                 } catch (Exception ex) {
@@ -136,5 +140,12 @@ public class UserAccessController {
                 }
             }
         }.execute();
+    }
+
+    private void ensureSuccess(JsonObject response) {
+        if (!response.has("success") || !response.get("success").getAsBoolean()) {
+            String message = response.has("message") ? response.get("message").getAsString() : "Permintaan API gagal.";
+            throw new IllegalStateException(message);
+        }
     }
 }

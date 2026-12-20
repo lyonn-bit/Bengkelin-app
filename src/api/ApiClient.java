@@ -1,40 +1,104 @@
 package api;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.CookieHandler;
+import java.net.CookieManager;
+import java.net.CookiePolicy;
+import java.net.HttpURLConnection;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
+import java.nio.charset.StandardCharsets;
 
 public class ApiClient {
-    private static final String BASE_URL = "http://localhost/bengkelin-server/api/";
+    private static final String BASE_URL = resolveBaseUrl();
 
-    private static final HttpClient client = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(10))
-            .build();
+    static {
+        CookieHandler.setDefault(new CookieManager(null, CookiePolicy.ACCEPT_ALL));
+    }
+
+    private static String resolveBaseUrl() {
+        String configured = System.getenv("BENGKELIN_API_URL");
+        String baseUrl = configured == null || configured.isBlank()
+                ? "http://localhost/bengkelin-api/public"
+                : configured.trim();
+        return baseUrl.replaceAll("/+$", "");
+    }
+
+    public static String postJson(String endpoint, String jsonBody) throws Exception {
+        return request("POST", endpoint, jsonBody);
+    }
 
     public static String post(String endpoint, String jsonBody) throws Exception {
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL + endpoint))
-                .timeout(Duration.ofSeconds(15))
-                .header("Content-Type", "application/json")
-                .header("Accept", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
-                .build();
-
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        return response.body();
+        return postJson(endpoint, jsonBody);
     }
 
     public static String get(String endpoint) throws Exception {
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL + endpoint))
-                .timeout(Duration.ofSeconds(15))
-                .header("Accept", "application/json")
-                .GET()
-                .build();
+        return request("GET", endpoint, null);
+    }
 
-        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        return response.body();
+    public static String put(String endpoint, String jsonBody) throws Exception {
+        return request("PUT", endpoint, jsonBody);
+    }
+
+    public static String delete(String endpoint) throws Exception {
+        return request("DELETE", endpoint, null);
+    }
+
+    private static String request(String method, String endpoint, String body) throws Exception {
+        String urlStr = BASE_URL + (endpoint.startsWith("/") ? endpoint : "/" + endpoint);
+        HttpURLConnection conn = (HttpURLConnection) URI.create(urlStr).toURL().openConnection();
+        conn.setRequestMethod(method);
+        conn.setConnectTimeout(5000);
+        conn.setReadTimeout(10000);
+        conn.setRequestProperty("Accept", "application/json");
+        if (body != null) {
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(body.getBytes(StandardCharsets.UTF_8));
+            }
+        }
+
+        try {
+            int status = conn.getResponseCode();
+            InputStream stream = (status >= 200 && status < 300) ? conn.getInputStream() : conn.getErrorStream();
+            String response = readStream(stream);
+            if (response == null || response.isBlank()) {
+                throw new Exception("Respons kosong dari server (HTTP " + status + ")");
+            }
+            if (status >= 200 && status < 300 && !"GET".equals(method)) {
+                publishChange(endpoint);
+            }
+            return response;
+        } finally {
+            conn.disconnect();
+        }
+    }
+
+    private static void publishChange(String endpoint) {
+        String resource = endpoint.split("\\?", 2)[0];
+        switch (resource) {
+            case "/api/produk", "api/produk" -> realtime.RealtimeClient.publish("product.changed");
+            case "/api/users", "api/users", "/api/permissions", "api/permissions" -> realtime.RealtimeClient.publish("users.changed");
+            case "/api/pelayanan", "api/pelayanan" -> realtime.RealtimeClient.publish("service.changed");
+            default -> {
+            }
+        }
+    }
+
+    private static String readStream(InputStream stream) throws Exception {
+        if (stream == null) {
+            return null;
+        }
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                sb.append(line);
+            }
+        }
+        return sb.toString();
     }
 }

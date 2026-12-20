@@ -1,6 +1,10 @@
 package view;
 
+import api.ApiClient;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import model.UserSession;
+import realtime.RealtimeClient;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -10,17 +14,22 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.util.function.Consumer;
 
 public class MainFrame extends JFrame {
     private static final Color PRIMARY_BLUE = new Color(24, 72, 108);
     private static final Color TOPBAR_BG = Color.WHITE;
     private static final Color BORDER_GRAY = new Color(216, 222, 229);
+    private UserAccessPanel userAccessPanel;
+    private ProdukBanPanel productPanel;
+    private final Consumer<String> realtimeListener = this::handleRealtimeEvent;
 
     public MainFrame() {
         setTitle("BENGKELIN - Sistem Pelayanan Ban");
@@ -32,6 +41,8 @@ public class MainFrame extends JFrame {
         setLayout(new BorderLayout());
         add(buildTopBar(), BorderLayout.NORTH);
         add(buildContentTabs(), BorderLayout.CENTER);
+        RealtimeClient.subscribe(realtimeListener);
+        RealtimeClient.connect();
     }
 
     private JPanel buildTopBar() {
@@ -71,11 +82,13 @@ public class MainFrame extends JFrame {
         JTabbedPane tabs = new JTabbedPane();
 
         if (UserSession.can("users", "lihat")) {
-            tabs.addTab("Pengguna & Hak Akses", new UserAccessPanel());
+            userAccessPanel = new UserAccessPanel();
+            tabs.addTab("Pengguna & Hak Akses", userAccessPanel);
         }
 
         if (UserSession.can("produk", "lihat")) {
-            tabs.addTab("Manajemen Produk Ban", new ProdukBanPanel());
+            productPanel = new ProdukBanPanel();
+            tabs.addTab("Manajemen Produk Ban", productPanel);
         }
 
         if (tabs.getTabCount() == 0) {
@@ -88,6 +101,22 @@ public class MainFrame extends JFrame {
         return tabs;
     }
 
+    private void handleRealtimeEvent(String message) {
+        try {
+            JsonObject event = JsonParser.parseString(message).getAsJsonObject();
+            String name = event.has("event") ? event.get("event").getAsString() : "";
+            SwingUtilities.invokeLater(() -> {
+                if ("product.changed".equals(name) && productPanel != null) {
+                    productPanel.refreshData();
+                } else if ("users.changed".equals(name) && userAccessPanel != null) {
+                    userAccessPanel.refreshData();
+                }
+            });
+        } catch (RuntimeException exception) {
+            System.err.println("Pesan WebSocket tidak valid: " + exception.getMessage());
+        }
+    }
+
     private void logout() {
         int confirm = JOptionPane.showConfirmDialog(
                 this,
@@ -96,9 +125,31 @@ public class MainFrame extends JFrame {
                 JOptionPane.YES_NO_OPTION
         );
         if (confirm == JOptionPane.YES_OPTION) {
-            UserSession.clear();
-            dispose();
-            SwingUtilities.invokeLater(() -> new LoginFrame().setVisible(true));
+            new SwingWorker<Void, Void>() {
+                @Override
+                protected Void doInBackground() throws Exception {
+                    ApiClient.post("api/logout", "{}");
+                    return null;
+                }
+
+                @Override
+                protected void done() {
+                    try {
+                        get();
+                    } catch (Exception exception) {
+                        JOptionPane.showMessageDialog(
+                                MainFrame.this,
+                                "Sesi lokal ditutup, tetapi logout server gagal: " + exception.getMessage(),
+                                "Peringatan",
+                                JOptionPane.WARNING_MESSAGE
+                        );
+                    }
+                    RealtimeClient.unsubscribe(realtimeListener);
+                    UserSession.clear();
+                    dispose();
+                    SwingUtilities.invokeLater(() -> new LoginFrame().setVisible(true));
+                }
+            }.execute();
         }
     }
 }
