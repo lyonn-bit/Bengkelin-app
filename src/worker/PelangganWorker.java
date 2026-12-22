@@ -1,35 +1,46 @@
 package worker;
 
 import model.Pelanggan;
-import view.PelangganPanel;
-import javax.swing.*;
+import service.PelangganService;
+
+import javax.swing.SwingWorker;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
 public class PelangganWorker extends SwingWorker<List<Pelanggan>, Void> {
-    private PelangganPanel panel;
+    private final PelangganService service;
+    private final String keyword;
+    private final Consumer<List<Pelanggan>> onSuccess;
+    private final Consumer<Throwable> onError;
 
-    public PelangganWorker(PelangganPanel panel) {
-        this.panel = panel;
+    public PelangganWorker(PelangganService service,
+                           String keyword,
+                           Consumer<List<Pelanggan>> onSuccess,
+                           Consumer<Throwable> onError) {
+        this.service = service;
+        this.keyword = keyword;
+        this.onSuccess = onSuccess;
+        this.onError = onError;
     }
 
     @Override
     protected List<Pelanggan> doInBackground() throws Exception {
-        // TODO: Nanti panggil API/DAO client buat ambil data list pelanggan dari server/database
-        // Contoh data dummy sementara biar tabel nggak kosong pas dites:
-        List<Pelanggan> list = new java.util.ArrayList<>();
-        // list.add(new Pelanggan(1, "Budi Santoso", "0812-3456-7890", "Jl. Melati No. 14, Bekasi", "3275011205920004"));
-        
-        return list;
+        return service.getAll(keyword);
     }
 
     @Override
     protected void done() {
         try {
             List<Pelanggan> result = get();
-            panel.getTableModel().setListPelanggan(result);
-        } catch (Exception e) {
-            e.printStackTrace();
-            JOptionPane.showMessageDialog(panel, "Gagal memuat data pelanggan: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            if (onSuccess != null) {
+                onSuccess.accept(result);
+            }
+        } catch (InterruptedException | ExecutionException e) {
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            if (onError != null) {
+                onError.accept(cause);
+            }
         }
     }
 }
