@@ -21,6 +21,8 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.util.function.Consumer;
 
 public class MainFrame extends JFrame {
@@ -29,6 +31,8 @@ public class MainFrame extends JFrame {
     private static final Color BORDER_GRAY = new Color(216, 222, 229);
     private UserAccessPanel userAccessPanel;
     private ProdukBanPanel productPanel;
+    private PelangganPanel pelangganPanel;
+    private KendaraanPanel kendaraanPanel;
     private final Consumer<String> realtimeListener = this::handleRealtimeEvent;
 
     public MainFrame() {
@@ -41,6 +45,12 @@ public class MainFrame extends JFrame {
         setLayout(new BorderLayout());
         add(buildTopBar(), BorderLayout.NORTH);
         add(buildContentTabs(), BorderLayout.CENTER);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                RealtimeClient.unsubscribe(realtimeListener);
+            }
+        });
         RealtimeClient.subscribe(realtimeListener);
         RealtimeClient.connect();
     }
@@ -91,6 +101,16 @@ public class MainFrame extends JFrame {
             tabs.addTab("Manajemen Produk Ban", productPanel);
         }
 
+        if (UserSession.can("pelanggan", "lihat")) {
+            pelangganPanel = new PelangganPanel();
+            tabs.addTab("Data Pelanggan", pelangganPanel);
+        }
+
+        if (UserSession.can("kendaraan", "lihat")) {
+            kendaraanPanel = new KendaraanPanel();
+            tabs.addTab("Data Kendaraan", kendaraanPanel);
+        }
+
         if (tabs.getTabCount() == 0) {
             JPanel emptyPanel = new JPanel(new BorderLayout());
             JLabel lblInfo = new JLabel("Tidak ada modul yang diizinkan untuk role ini.", JLabel.CENTER);
@@ -110,6 +130,15 @@ public class MainFrame extends JFrame {
                     productPanel.refreshData();
                 } else if ("users.changed".equals(name) && userAccessPanel != null) {
                     userAccessPanel.refreshData();
+                } else if ("pelanggan.changed".equals(name)) {
+                    if (pelangganPanel != null) {
+                        pelangganPanel.refreshData();
+                    }
+                    if (kendaraanPanel != null) {
+                        kendaraanPanel.refreshData();
+                    }
+                } else if ("kendaraan.changed".equals(name) && kendaraanPanel != null) {
+                    kendaraanPanel.refreshData();
                 }
             });
         } catch (RuntimeException exception) {
