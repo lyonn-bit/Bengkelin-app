@@ -6,18 +6,25 @@ public class Pelanggan {
     private String telepon;
     private String alamat;
     private String noIdentitas;
+    private String tanggalDaftar;
 
     // Constructor kosong
     public Pelanggan() {
     }
 
-    // Constructor dengan parameter (berguna saat ambil data dari DB/API)
+    // Constructor dengan parameter (tanpa tanggal daftar)
     public Pelanggan(int id, String nama, String telepon, String alamat, String noIdentitas) {
+        this(id, nama, telepon, alamat, noIdentitas, null);
+    }
+
+    // Constructor lengkap (berguna saat ambil data dari DB/API)
+    public Pelanggan(int id, String nama, String telepon, String alamat, String noIdentitas, String tanggalDaftar) {
         this.id = id;
         this.nama = nama;
         this.telepon = telepon;
         this.alamat = alamat;
         this.noIdentitas = noIdentitas;
+        this.tanggalDaftar = tanggalDaftar;
     }
 
     // Constructor tanpa ID (biasanya dipakai saat Insert data baru)
@@ -67,5 +74,18 @@ public class Pelanggan {
 
     public void setNoIdentitas(String noIdentitas) {
         this.noIdentitas = noIdentitas;
+    }
+
+    public String getTanggalDaftar() {
+        return tanggalDaftar;
+    }
+
+    public void setTanggalDaftar(String tanggalDaftar) {
+        this.tanggalDaftar = tanggalDaftar;
+    }
+
+    @Override
+    public String toString() {
+        return (telepon == null || telepon.isBlank()) ? nama : nama + " — " + telepon;
     }
 }

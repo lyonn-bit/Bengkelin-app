@@ -2,14 +2,17 @@ package view.tablemodel;
 
 import model.Kendaraan;
 import javax.swing.table.AbstractTableModel;
+import java.util.ArrayList;
 import java.util.List;
 
 public class KendaraanTableModel extends AbstractTableModel {
-    private List<Kendaraan> listKendaraan;
+    private final List<Kendaraan> listKendaraan = new ArrayList<>();
     private final String[] columnNames = { "No. Polisi", "Merek", "Tipe", "Pemilik" };
 
     public KendaraanTableModel(List<Kendaraan> listKendaraan) {
-        this.listKendaraan = listKendaraan;
+        if (listKendaraan != null) {
+            this.listKendaraan.addAll(listKendaraan);
+        }
     }
 
     @Override
@@ -45,11 +48,17 @@ public class KendaraanTableModel extends AbstractTableModel {
     }
 
     public void setListKendaraan(List<Kendaraan> listKendaraan) {
-        this.listKendaraan = listKendaraan;
+        this.listKendaraan.clear();
+        if (listKendaraan != null) {
+            this.listKendaraan.addAll(listKendaraan);
+        }
         fireTableDataChanged();
     }
 
     public Kendaraan getKendaraan(int rowIndex) {
+        if (rowIndex < 0 || rowIndex >= listKendaraan.size()) {
+            return null;
+        }
         return listKendaraan.get(rowIndex);
     }
 }

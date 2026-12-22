@@ -1,15 +1,18 @@
 package view.tablemodel;
 
-import model.Pelanggan; // Sesuaikan nanti dengan package model lo
+import model.Pelanggan;
 import javax.swing.table.AbstractTableModel;
+import java.util.ArrayList;
 import java.util.List;
 
 public class PelangganTableModel extends AbstractTableModel {
-    private List<Pelanggan> listPelanggan;
+    private final List<Pelanggan> listPelanggan = new ArrayList<>();
     private final String[] columnNames = { "Nama", "Telepon", "Alamat", "No. Identitas" };
 
     public PelangganTableModel(List<Pelanggan> listPelanggan) {
-        this.listPelanggan = listPelanggan;
+        if (listPelanggan != null) {
+            this.listPelanggan.addAll(listPelanggan);
+        }
     }
 
     @Override
@@ -45,11 +48,17 @@ public class PelangganTableModel extends AbstractTableModel {
     }
 
     public void setListPelanggan(List<Pelanggan> listPelanggan) {
-        this.listPelanggan = listPelanggan;
+        this.listPelanggan.clear();
+        if (listPelanggan != null) {
+            this.listPelanggan.addAll(listPelanggan);
+        }
         fireTableDataChanged();
     }
 
     public Pelanggan getPelanggan(int rowIndex) {
+        if (rowIndex < 0 || rowIndex >= listPelanggan.size()) {
+            return null;
+        }
         return listPelanggan.get(rowIndex);
     }
 }

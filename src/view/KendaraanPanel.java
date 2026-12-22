@@ -15,7 +15,7 @@ public class KendaraanPanel extends JPanel {
     private KendaraanTableModel tableModel;
 
     public KendaraanPanel() {
-        setLayout(new MigLayout("insets 20, fill", "[grow]", "[][10][:getRowCount:,grow]"));
+        setLayout(new MigLayout("insets 20, fill", "[grow]", "[][10][grow]"));
         setBackground(new Color(245, 247, 250));
 
         // Header Judul

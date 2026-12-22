@@ -78,4 +78,9 @@ public class Kendaraan {
     public void setNamaPemilik(String namaPemilik) {
         this.namaPemilik = namaPemilik;
     }
+
+    @Override
+    public String toString() {
+        return noPolisi + " · " + merek + " " + tipe;
+    }
 }
