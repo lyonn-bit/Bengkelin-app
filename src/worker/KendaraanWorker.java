@@ -1,35 +1,49 @@
 package worker;
 
 import model.Kendaraan;
-import view.KendaraanPanel;
-import javax.swing.*;
+import service.KendaraanService;
+
+import javax.swing.SwingWorker;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
 public class KendaraanWorker extends SwingWorker<List<Kendaraan>, Void> {
-    private KendaraanPanel panel;
+    private final KendaraanService service;
+    private final String keyword;
+    private final Integer idPelanggan;
+    private final Consumer<List<Kendaraan>> onSuccess;
+    private final Consumer<Throwable> onError;
 
-    public KendaraanWorker(KendaraanPanel panel) {
-        this.panel = panel;
+    public KendaraanWorker(KendaraanService service,
+                           String keyword,
+                           Integer idPelanggan,
+                           Consumer<List<Kendaraan>> onSuccess,
+                           Consumer<Throwable> onError) {
+        this.service = service;
+        this.keyword = keyword;
+        this.idPelanggan = idPelanggan;
+        this.onSuccess = onSuccess;
+        this.onError = onError;
     }
 
     @Override
     protected List<Kendaraan> doInBackground() throws Exception {
-        // TODO: Nanti panggil API/DAO client buat ambil data list kendaraan dari
-        // server/database
-        List<Kendaraan> list = new java.util.ArrayList<>();
-
-        return list;
+        return service.getAll(keyword, idPelanggan);
     }
 
     @Override
     protected void done() {
         try {
             List<Kendaraan> result = get();
-            panel.getTableModel().setListKendaraan(result);
-        } catch (Exception e) {
-            e.printStackTrace();
-            JOptionPane.showMessageDialog(panel, "Gagal memuat data kendaraan: " + e.getMessage(), "Error",
-                    JOptionPane.ERROR_MESSAGE);
+            if (onSuccess != null) {
+                onSuccess.accept(result);
+            }
+        } catch (InterruptedException | ExecutionException e) {
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            if (onError != null) {
+                onError.accept(cause);
+            }
         }
     }
 }
