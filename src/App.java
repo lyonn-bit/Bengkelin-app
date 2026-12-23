@@ -9,7 +9,7 @@ public class App {
         try {
             UIManager.setLookAndFeel(new FlatLightLaf());
         } catch (Exception ignored) {
-            // Jika jar FlatLaf belum terpasang, tetap jalan dengan Look and Feel default
+            // Jikva jar FlatLaf belum terpasang, tetap jalan dengan Look and Feel default
         }
 
         SwingUtilities.invokeLater(() -> new LoginFrame().setVisible(true));

@@ -46,6 +46,10 @@ public class TransaksiController {
         return readSuccess(ApiClient.put("api/transaksi", payload.toString()));
     }
 
+    public void cancelTransaction(int idTransaksi) throws Exception {
+        readSuccess(ApiClient.delete("api/transaksi?id=" + idTransaksi));
+    }
+
     private List<JsonObject> getData(String endpoint) throws Exception {
         JsonObject response = readSuccess(ApiClient.get(endpoint));
         if (!response.has("data") || !response.get("data").isJsonArray()) {

@@ -83,8 +83,10 @@ public class ApiClient {
             case "/api/produk", "api/produk" -> realtime.RealtimeClient.publish("product.changed");
             case "/api/users", "api/users", "/api/permissions", "api/permissions" -> realtime.RealtimeClient.publish("users.changed");
             case "/api/pelayanan", "api/pelayanan" -> realtime.RealtimeClient.publish("service.changed");
-            case "/api/transaksi", "api/transaksi", "/api/pembayaran", "api/pembayaran" ->
+            case "/api/transaksi", "api/transaksi", "/api/pembayaran", "api/pembayaran" -> {
                     realtime.RealtimeClient.publish("transaction.changed");
+                    realtime.RealtimeClient.publish("service.changed");
+                }
             case "/api/pelanggan", "api/pelanggan" -> realtime.RealtimeClient.publish("pelanggan.changed");
             case "/api/kendaraan", "api/kendaraan" -> realtime.RealtimeClient.publish("kendaraan.changed");
             default -> {

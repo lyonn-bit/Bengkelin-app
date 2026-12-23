@@ -22,6 +22,7 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingWorker;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.event.ListSelectionEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.RowFilter;
 import javax.swing.table.TableRowSorter;
@@ -57,6 +58,7 @@ public class TransaksiPanel extends JPanel {
     private final JComboBox<TransactionOption> cmbBukti = new JComboBox<>();
     private final JTextField txtUangDiterima = new JTextField();
     private final JTextField txtCariRiwayat = new JTextField(20);
+    private final JButton btnBatalkanTransaksi = new JButton("Batalkan transaksi");
     private final JLabel lblSubtotal = new JLabel("Rp0");
     private final JLabel lblBiayaLayanan = new JLabel("Rp0");
     private final JLabel lblPajak = new JLabel("Rp0");
@@ -106,6 +108,7 @@ public class TransaksiPanel extends JPanel {
         cmbPembayaran.addActionListener(e -> updatePaymentFields());
         cmbMetodePembayaran.addActionListener(e -> updatePaymentFields());
         cmbBukti.addActionListener(e -> updateReceipt());
+        historyTable.getSelectionModel().addListSelectionListener(this::updateCancelButton);
         txtUangDiterima.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) { updateChangePreview(); }
@@ -268,7 +271,10 @@ public class TransaksiPanel extends JPanel {
         txtCariRiwayat.putClientProperty("JTextField.placeholderText", "Cari nomor transaksi atau pelanggan");
         JButton refresh = new JButton("Muat ulang");
         refresh.addActionListener(e -> loadData());
+        btnBatalkanTransaksi.setEnabled(false);
+        btnBatalkanTransaksi.addActionListener(e -> cancelSelectedTransaction());
         search.add(txtCariRiwayat);
+        search.add(btnBatalkanTransaksi);
         search.add(refresh);
         toolbar.add(title, BorderLayout.WEST);
         toolbar.add(search, BorderLayout.EAST);
@@ -413,9 +419,9 @@ public class TransaksiPanel extends JPanel {
             label += " · " + value(transaction, "nama_pelanggan") + " · "
                     + formatCurrency(amount(transaction));
             String status = value(transaction, "status_pembayaran");
-            if (!"Lunas".equalsIgnoreCase(status) && !"paid".equalsIgnoreCase(status)) {
+            if ("Belum Lunas".equalsIgnoreCase(status)) {
                 cmbPembayaran.addItem(new TransactionOption(transaction, label));
-            } else {
+            } else if ("Lunas".equalsIgnoreCase(status) || "paid".equalsIgnoreCase(status)) {
                 cmbBukti.addItem(new TransactionOption(transaction, label));
             }
         }
@@ -453,6 +459,77 @@ public class TransaksiPanel extends JPanel {
             });
         }
         filterHistory();
+        updateCancelButton(null);
+    }
+
+    private void updateCancelButton(ListSelectionEvent event) {
+        if (event != null && event.getValueIsAdjusting()) return;
+        int selectedRow = historyTable.getSelectedRow();
+        boolean canCancel = UserSession.can("transaksi", "hapus") && selectedRow >= 0;
+        if (canCancel) {
+            int modelRow = historyTable.convertRowIndexToModel(selectedRow);
+            canCancel = modelRow < transactions.size()
+                    && "Belum Lunas".equalsIgnoreCase(
+                            value(transactions.get(modelRow), "status_pembayaran"));
+        }
+        btnBatalkanTransaksi.setEnabled(canCancel);
+    }
+
+    private void cancelSelectedTransaction() {
+        if (!UserSession.can("transaksi", "hapus")) {
+            showWarning("Anda tidak memiliki izin membatalkan transaksi.");
+            return;
+        }
+        int selectedRow = historyTable.getSelectedRow();
+        if (selectedRow < 0) {
+            showWarning("Pilih transaksi yang akan dibatalkan.");
+            return;
+        }
+        int modelRow = historyTable.convertRowIndexToModel(selectedRow);
+        if (modelRow >= transactions.size()) {
+            showError("Data transaksi yang dipilih tidak tersedia.");
+            return;
+        }
+        JsonObject selected = transactions.get(modelRow);
+        if (!"Belum Lunas".equalsIgnoreCase(value(selected, "status_pembayaran"))) {
+            showWarning("Hanya transaksi yang belum lunas yang dapat dibatalkan.");
+            return;
+        }
+        int confirm = JOptionPane.showConfirmDialog(
+                this,
+                "Batalkan transaksi " + value(selected, "no_transaksi")
+                        + "? Data tetap tersimpan sebagai riwayat pembatalan.",
+                "Konfirmasi pembatalan",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+        if (confirm != JOptionPane.YES_OPTION) return;
+
+        int transactionId = integerValue(selected, "id_transaksi", "id");
+        btnBatalkanTransaksi.setEnabled(false);
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() throws Exception {
+                controller.cancelTransaction(transactionId);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    loadData();
+                    JOptionPane.showMessageDialog(TransaksiPanel.this,
+                            "Transaksi berhasil dibatalkan. Data tetap tersimpan.",
+                            "Transaksi dibatalkan", JOptionPane.INFORMATION_MESSAGE);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    showError("Pembatalan transaksi terhenti.");
+                } catch (ExecutionException ex) {
+                    showError("Gagal membatalkan transaksi:\n" + errorMessage(ex));
+                    updateCancelButton(null);
+                }
+            }
+        }.execute();
     }
 
     private void addCartItem() {

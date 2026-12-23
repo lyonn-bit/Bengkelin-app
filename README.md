@@ -6,7 +6,9 @@ Aplikasi desktop Java Swing Bengkelin. Akses database dilakukan melalui `bengkel
 
 - JDK 17 atau lebih baru.
 - Apache dan MySQL XAMPP aktif.
-- Migrasi database di `bengkelin-api/database/migrations/001_extend_bengkelin_for_app.sql` sudah diterapkan.
+- Migrasi database yang diperlukan sudah diterapkan, termasuk
+  `bengkelin-api/database/migrations/003_soft_cancel_transactions.sql` untuk fitur
+  pembatalan transaksi.
 - Server `bengkelin-websocket` aktif untuk pembaruan realtime (API tetap berfungsi jika WebSocket sedang mati).
 
 ## Build dan jalankan (PowerShell)
@@ -41,6 +43,8 @@ Modul desktop menggunakan endpoint berikut pada `bengkelin-api`:
 - `PUT api/transaksi` untuk konfirmasi pembayaran
   (payload: `id_transaksi`, `metode_pembayaran`, `uang_diterima`, dan
   `status_pembayaran: "Lunas"`).
+- `DELETE api/transaksi?id={id}` untuk membatalkan transaksi belum lunas. Data
+  tetap tersimpan dengan status `Dibatalkan`; transaksi lunas tidak dapat dibatalkan.
 
 Respons daftar menggunakan format `{ "success": true, "data": [...] }`. Data transaksi
 sebaiknya menyertakan `id_transaksi`, `id_pelayanan`, `total_bayar` (atau `total`),
