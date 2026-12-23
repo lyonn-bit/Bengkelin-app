@@ -66,7 +66,7 @@ public final class RealtimeClient {
         }
     }
 
-    private static boolean isConnected() {
+    public static boolean isConnected() {
         WebSocket current = socket;
         return current != null && !current.isOutputClosed() && !current.isInputClosed();
     }

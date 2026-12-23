@@ -49,7 +49,9 @@ public class PelayananController {
                 list.add(new String[]{
                         product.get("id_ban").getAsString(),
                         product.get("merk_ban").getAsString() + " " + product.get("jenis_ban").getAsString()
-                                + " · " + product.get("ukuran_ban").getAsString() + " (Stok: " + stock + ")"
+                                + " " + product.get("ukuran_ban").getAsString(),
+                        product.get("harga_jual").getAsString(),
+                        Integer.toString(stock)
                 });
             }
         }
@@ -72,6 +74,23 @@ public class PelayananController {
         JsonObject response = JsonParser.parseString(ApiClient.post("api/pelayanan", payload.toString())).getAsJsonObject();
         ensureSuccess(response);
         return true;
+    }
+
+    public List<JsonObject> getPelayananList() throws Exception {
+        List<JsonObject> list = new ArrayList<>();
+        JsonArray data = data(ApiClient.get("api/pelayanan"));
+        for (int i = 0; i < data.size(); i++) {
+            list.add(data.get(i).getAsJsonObject());
+        }
+        return list;
+    }
+
+    public void updateStatus(int idPelayanan, String status) throws Exception {
+        JsonObject payload = new JsonObject();
+        payload.addProperty("id_pelayanan", idPelayanan);
+        payload.addProperty("status", status);
+        JsonObject response = JsonParser.parseString(ApiClient.put("api/pelayanan", payload.toString())).getAsJsonObject();
+        ensureSuccess(response);
     }
 
     private JsonArray data(String responseBody) throws Exception {

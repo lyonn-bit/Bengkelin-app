@@ -33,6 +33,8 @@ public class MainFrame extends JFrame {
     private ProdukBanPanel productPanel;
     private PelangganPanel pelangganPanel;
     private KendaraanPanel kendaraanPanel;
+    private PelayananPanel pelayananPanel;
+    private TransaksiPanel transaksiPanel;
     private final Consumer<String> realtimeListener = this::handleRealtimeEvent;
 
     public MainFrame() {
@@ -111,6 +113,16 @@ public class MainFrame extends JFrame {
             tabs.addTab("Data Kendaraan", kendaraanPanel);
         }
 
+        if (UserSession.can("pelayanan", "lihat")) {
+            pelayananPanel = new PelayananPanel();
+            tabs.addTab("Pelayanan & Pergantian Ban", pelayananPanel);
+        }
+
+        if (UserSession.can("transaksi", "lihat")) {
+            transaksiPanel = new TransaksiPanel();
+            tabs.addTab("Transaksi Penjualan", transaksiPanel);
+        }
+
         if (tabs.getTabCount() == 0) {
             JPanel emptyPanel = new JPanel(new BorderLayout());
             JLabel lblInfo = new JLabel("Tidak ada modul yang diizinkan untuk role ini.", JLabel.CENTER);
@@ -139,6 +151,10 @@ public class MainFrame extends JFrame {
                     }
                 } else if ("kendaraan.changed".equals(name) && kendaraanPanel != null) {
                     kendaraanPanel.refreshData();
+                } else if ("service.changed".equals(name) && pelayananPanel != null) {
+                    pelayananPanel.handleRealtimeEvent(message);
+                } else if ("transaction.changed".equals(name) && transaksiPanel != null) {
+                    transaksiPanel.loadData();
                 }
             });
         } catch (RuntimeException exception) {
